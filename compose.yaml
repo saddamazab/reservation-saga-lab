@@ -1,0 +1,39 @@
+services:
+  booking:
+    build: .
+    environment:
+      SLOTS_ADDRESS: slots:7181
+      CREDITS_ADDRESS: credits:7182
+    depends_on:
+      slots:
+        condition: service_healthy
+      credits:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:7180:7180"
+    volumes:
+      - bookings:/data
+  slots:
+    build: .
+    command: ["python", "slots.py"]
+    volumes:
+      - slots:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from common import request; request('127.0.0.1:7181', '/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 8
+  credits:
+    build: .
+    command: ["python", "credits.py"]
+    volumes:
+      - credits:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from common import request; request('127.0.0.1:7182', '/health')"]
+      interval: 3s
+      timeout: 5s
+      retries: 8
+volumes:
+  bookings:
+  slots:
+  credits:
